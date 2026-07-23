@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enrichment for Human — Test Shop</title>
+
+<!-- ================================================================
+     CONFIG — fill these in as the test environment comes online.
+     Leaving a value empty skips that integration (the page still works).
+     ================================================================ -->
+<script>
+  // Web GTM container id (from tagmanager.google.com, target platform: Web)
+  var GTM_WEB_CONTAINER_ID = '';   // e.g. 'GTM-XXXXXXX'
+  // Quora pixel id (from the test Quora Ads account, Pixel section)
+  var QUORA_PIXEL_ID = '';         // e.g. '1234567890abcdef'
+</script>
+
+<!-- Google Tag Manager (web container) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  if (GTM_WEB_CONTAINER_ID) {
+    (function (w, d, s, l, i) {
+      w[l] = w[l] || []; w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+      var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+      j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', GTM_WEB_CONTAINER_ID);
+  }
+</script>
+<!-- End Google Tag Manager -->
+
+<!-- Quora pixel: captures ?qclid= from the landing URL into the first-party
+     quora_qclid cookie and fires browser-side events. -->
+<script>
+  if (QUORA_PIXEL_ID) {
+    !function (q, e, v, n, t, s) {
+      if (q.qp) return;
+      n = q.qp = function () { n.qp ? n.qp.apply(n, arguments) : n.queue.push(arguments); };
+      n.queue = [];
+      t = e.createElement(v); t.async = !0; t.src = 'https://a.quora.com/qevents.js';
+      s = e.getElementsByTagName(v)[0]; s.parentNode.insertBefore(t, s);
+    }(window, document, 'script');
+    qp('init', QUORA_PIXEL_ID);
+    qp('track', 'ViewContent');
+  }
+</script>
+
+<style>
+  body { font-family: Georgia, serif; margin: 0; background: #faf7f2; color: #333; }
+  header { background: #2e5339; color: #fff; padding: 24px 32px; }
+  header h1 { margin: 0; font-size: 22px; }
+  main { max-width: 640px; margin: 48px auto; padding: 0 16px; }
+  .product { background: #fff; border: 1px solid #e3ddd2; border-radius: 12px; padding: 32px; text-align: center; }
+  .product .art { font-size: 64px; }
+  .price { font-size: 20px; color: #2e5339; margin: 8px 0 20px; }
+  button { background: #2e5339; color: #fff; font-size: 18px; border: 0; border-radius: 8px; padding: 14px 42px; cursor: pointer; }
+  button:hover { background: #3d6b4b; }
+  #status { margin-top: 20px; font-size: 14px; color: #777; min-height: 3em; white-space: pre-line; }
+</style>
+</head>
+<body>
+<header><h1>Enrichment for Human</h1></header>
+<main>
+  <div class="product">
+    <div class="art">🪴</div>
+    <h2>Premium Human Enrichment Kit</h2>
+    <p>One (1) kit of assorted enrichment. Not evaluated by any authority. Not shipped, ever.</p>
+    <div class="price">$25.00</div>
+    <button id="buy">Buy now</button>
+    <div id="status"></div>
+  </div>
+</main>
+
+<script>
+  // The "conversion": push a GA4-style purchase event into the dataLayer.
+  // The web GTM container's GA4 tag forwards it to the sGTM server
+  // (data.enrichmentforhuman.com), where the Quora CAPI tag picks it up.
+  document.getElementById('buy').addEventListener('click', function () {
+    var orderId = 'order-' + Date.now();
+    window.dataLayer.push({
+      event: 'purchase',
+      transaction_id: orderId,
+      event_id: orderId,   // shared id for pixel<->CAPI deduplication
+      value: 25.0,
+      currency: 'USD'
+    });
+    // Also fire the browser pixel conversion when the pixel is configured,
+    // exercising the dedup path (same event_id via CAPI).
+    if (window.qp && QUORA_PIXEL_ID) {
+      qp('track', 'Purchase', { value: 25.0, event_id: orderId });
+    }
+    var cookie = document.cookie.split('; ').find(function (c) { return c.indexOf('quora_qclid=') === 0; });
+    document.getElementById('status').textContent =
+      'purchase pushed to dataLayer (id ' + orderId + ')\n' +
+      'quora_qclid cookie: ' + (cookie ? cookie.split('=')[1] : 'NOT SET — land with ?qclid=... first') + '\n' +
+      'GTM: ' + (GTM_WEB_CONTAINER_ID ? GTM_WEB_CONTAINER_ID : 'not configured') +
+      ' · pixel: ' + (QUORA_PIXEL_ID ? QUORA_PIXEL_ID : 'not configured');
+  });
+</script>
+</body>
+</html>
